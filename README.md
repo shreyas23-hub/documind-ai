@@ -101,3 +101,8 @@ Embeddings remain in JSONB and are compared in application memory. This is a pro
 ## Phase 25: Case Law Intelligence
 
 Phase 25 adds ranked search across verified judgments, court/date filters, generated paragraph segmentation, unverified citation-mention extraction, and text-overlap similar-judgment recommendations. API details and limitations are documented in `docs/PHASE_25_CASE_LAW_INTELLIGENCE.md`. These tools do not establish binding precedent or current validity.
+
+
+## Phase 26: Precedent and Citation Intelligence
+
+Phase 26 adds a manually curated precedent-treatment register with independent administrator review, citation/title matching against verified local judgments, and a `/precedent-intelligence` research page. Treatment history is evidence-backed and deliberately not represented as a complete citator or definitive current-validity determination. Run Alembic migration `0008_precedent_intelligence` before using the new endpoints. See `docs/PHASE_26_PRECEDENT_INTELLIGENCE.md` and `PHASE_26_STATUS.md`.

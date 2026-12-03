@@ -199,6 +199,29 @@ class CaseLawJudgment(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class PrecedentTreatment(Base):
+    __tablename__ = "precedent_treatments"
+    __table_args__ = (
+        Index("ix_precedent_treatments_target_status", "target_judgment_id", "verification_status"),
+        Index("ix_precedent_treatments_source_status", "source_judgment_id", "verification_status"),
+        UniqueConstraint("source_judgment_id", "target_judgment_id", "treatment_type", "source_reference", name="uq_precedent_treatment_evidence"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    source_judgment_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("case_law_judgments.id", ondelete="CASCADE"), nullable=False)
+    target_judgment_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("case_law_judgments.id", ondelete="CASCADE"), nullable=False)
+    treatment_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    evidence_quote: Mapped[str] = mapped_column(Text, nullable=False)
+    source_url: Mapped[str] = mapped_column(Text, nullable=False)
+    source_reference: Mapped[str] = mapped_column(Text, nullable=False)
+    verification_status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
+    submitted_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    reviewed_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reviewed_source_url: Mapped[str | None] = mapped_column(Text)
+    review_notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class AdvocateClient(Base):
     __tablename__ = "advocate_clients"
     __table_args__ = (Index("ix_advocate_clients_owner", "advocate_id", "created_at"),)

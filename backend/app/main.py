@@ -12,6 +12,7 @@ from app.api.routes.legal_corpus import router as legal_corpus_router
 from app.api.routes.legal_assistant import router as legal_assistant_router
 from app.api.routes.legal_research import router as legal_research_router
 from app.api.routes.case_law import router as case_law_router
+from app.api.routes.precedent_intelligence import router as precedent_intelligence_router
 from app.api.routes.judgment_analysis import router as judgment_analysis_router
 from app.api.routes.case_preparation import router as case_preparation_router
 from app.api.routes.multilingual import router as multilingual_router
@@ -22,7 +23,7 @@ from app.api.routes.admin import router as admin_router
 
 configure_logging()
 settings = get_settings()
-app = FastAPI(title="DocuMind AI API", version="1.0.0", docs_url="/docs" if settings.app_env == "development" else None, redoc_url=None)
+app = FastAPI(title="DocuMind AI API", version="1.0.0-phase26", docs_url="/docs" if settings.app_env == "development" else None, redoc_url=None)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
@@ -43,6 +44,7 @@ app.include_router(legal_corpus_router)
 app.include_router(legal_assistant_router)
 app.include_router(legal_research_router)
 app.include_router(case_law_router)
+app.include_router(precedent_intelligence_router)
 app.include_router(judgment_analysis_router)
 app.include_router(case_preparation_router)
 app.include_router(multilingual_router)
@@ -53,4 +55,4 @@ app.include_router(admin_router)
 
 @app.get("/", tags=["system"])
 def root():
-    return {"message": "DocuMind AI API foundation", "phase": 21}
+    return {"message": "DocuMind AI API foundation", "phase": 26}

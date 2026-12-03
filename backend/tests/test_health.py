@@ -13,4 +13,4 @@ def test_health_endpoint():
 def test_root_reports_current_phase():
     response = client.get("/")
     assert response.status_code == 200
-    assert response.json()["phase"] == 21
+    assert response.json()["phase"] == 26
