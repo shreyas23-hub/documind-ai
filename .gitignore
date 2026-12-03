@@ -1,0 +1,16 @@
+
+node_modules/
+.next/
+out/
+dist/
+coverage/
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+!.env.local.example
+.DS_Store
+.env.production
+backend/.env.production
