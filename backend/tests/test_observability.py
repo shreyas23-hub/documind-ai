@@ -5,10 +5,10 @@ from app.core.observability import RequestMetrics
 client = TestClient(app)
 
 
-def test_health_reports_phase_21():
+def test_health_reports_current_phase():
     response = client.get('/health')
     assert response.status_code == 200
-    assert response.json()['phase'] == 21
+    assert response.json()['phase'] == 29
 
 
 def test_metrics_registry_emits_low_cardinality_prometheus_text():
