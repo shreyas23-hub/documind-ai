@@ -273,3 +273,55 @@ def delete_document(
         ) from exc
 
     return None
+
+
+@router.post("/cleanup/retry")
+def retry_pending_storage_cleanup(
+    user: AuthenticatedUser = Depends(require_user),
+    profile: UserProfile = Depends(get_current_profile),
+    db: Session = Depends(get_db),
+):
+    """Let an authenticated owner retry their own pending object cleanup tasks."""
+    tasks = db.scalars(
+        select(StorageCleanupTask)
+        .where(
+            StorageCleanupTask.owner_id == user.id,
+            StorageCleanupTask.operation == "delete_object",
+            StorageCleanupTask.status.in_(["pending", "retrying"]),
+        )
+        .order_by(StorageCleanupTask.created_at.asc())
+        .limit(20)
+    ).all()
+
+    completed = 0
+    failed = 0
+    for task in tasks:
+        task.status = "retrying"
+        task.attempts += 1
+        try:
+            db.commit()
+            _delete_storage_object(task.storage_key, user.access_token)
+            task.status = "completed"
+            task.last_error_code = None
+            db.commit()
+            completed += 1
+        except Exception:
+            db.rollback()
+            failed += 1
+            # Keep task pending so a later authenticated retry can resume it.
+            current = db.scalar(
+                select(StorageCleanupTask).where(
+                    StorageCleanupTask.id == task.id,
+                    StorageCleanupTask.owner_id == user.id,
+                )
+            )
+            if current is not None:
+                current.status = "pending"
+                current.last_error_code = "storage_cleanup_retry_failed"
+                db.commit()
+
+    return {
+        "processed": len(tasks),
+        "completed": completed,
+        "pending": failed,
+    }
