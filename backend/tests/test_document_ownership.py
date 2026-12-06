@@ -76,4 +76,4 @@ def test_document_listing_is_scoped_to_authenticated_owner():
     assert result == []
     compiled = str(db.statement.compile(compile_kwargs={"literal_binds": True}))
     assert "user_documents.owner_id" in compiled
-    assert str(user.id) in compiled
+    assert user.id.hex in compiled.replace("-", "")
