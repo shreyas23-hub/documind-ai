@@ -31,17 +31,15 @@ def extract_pdf(content: bytes) -> ExtractedDocument:
         pages, parts, total = [], [], 0
         for index, page in enumerate(doc, start=1):
             text = (page.get_text("text") or "").strip()
-            # Keep a record for every physical page, including blank/scanned
-            # pages, so page references never shift.
             pages.append({"page": index, "text": text})
             if text:
-                parts.append(f"[Page {index}]\\n{text}")
+                parts.append(f"[Page {index}]\n{text}")
                 total += len(text)
             if total > MAX_EXTRACTED_CHARS:
                 raise ValueError("Extracted document text exceeds the processing limit")
 
         return ExtractedDocument(
-            "\\n\\n".join(parts),
+            "\n\n".join(parts),
             pages,
             actual_page_count,
             "pdf",
@@ -83,7 +81,7 @@ def extract_docx(content: bytes) -> ExtractedDocument:
                     raise ValueError("Extracted document text exceeds the processing limit")
 
     return ExtractedDocument(
-        "\\n\\n".join(parts),
+        "\n\n".join(parts),
         items,
         sequence,
         "docx",
@@ -91,20 +89,20 @@ def extract_docx(content: bytes) -> ExtractedDocument:
 
 
 def analyze_text(text: str, pages: list[dict]) -> dict:
-    normalized = re.sub(r"\\s+", " ", text).strip()
+    normalized = re.sub(r"\s+", " ", text).strip()
     sentences = [
         sentence.strip()
-        for sentence in re.split(r"(?<=[.!?])\\s+", normalized)
+        for sentence in re.split(r"(?<=[.!?])\s+", normalized)
         if len(sentence.strip()) > 35
     ]
     summary = sentences[:8]
     dates = sorted(set(re.findall(
-        r"\\b(?:\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}\\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\\s+\\d{4})\\b",
+        r"\b(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}-\d{2}-\d{2}|\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4})\b",
         normalized,
         re.I,
     )))
     legal_refs = sorted(set(re.findall(
-        r"\\b(?:Section|Sec\\.?|Article|Art\\.?)\\s*\\d+[A-Za-z]?(?:\\s*\\([^)]*\\))?",
+        r"\b(?:Section|Sec\.?|Article|Art\.?)\s*\d+[A-Za-z]?(?:\s*\([^)]*\))?",
         normalized,
         re.I,
     )))
@@ -128,7 +126,7 @@ def answer_from_document(question: str, pages: list[dict]) -> dict:
     terms -= stop
     matches = []
     for item in pages:
-        for paragraph in re.split(r"(?<=[.!?])\\s+|\\n+", item["text"]):
+        for paragraph in re.split(r"(?<=[.!?])\s+|\n+", item["text"]):
             words = {term.lower() for term in re.findall(r"[A-Za-z0-9]{3,}", paragraph)}
             score = len(terms & words)
             if score:
