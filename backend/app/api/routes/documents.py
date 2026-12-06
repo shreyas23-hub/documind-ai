@@ -296,6 +296,15 @@ def retry_pending_storage_cleanup(
     completed = 0
     failed = 0
     for task in tasks:
+        # Defense in depth: never use the caller's Storage token to operate on
+        # a key outside that caller's own namespace, even if a task row is bad.
+        if not task.storage_key.startswith(f"{user.id}/"):
+            task.status = "failed"
+            task.last_error_code = "storage_key_owner_mismatch"
+            db.commit()
+            failed += 1
+            continue
+
         task.status = "retrying"
         task.attempts += 1
         try:
