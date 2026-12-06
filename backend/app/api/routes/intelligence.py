@@ -43,6 +43,7 @@ def owned_document(document_id: uuid.UUID, user: AuthenticatedUser, db: Session)
         select(UserDocument).where(
             UserDocument.id == document_id,
             UserDocument.owner_id == user.id,
+            UserDocument.processing_status != "deletion_pending",
         )
     )
     if record is None:
