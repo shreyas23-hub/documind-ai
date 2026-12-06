@@ -23,7 +23,12 @@ from app.api.routes.admin import router as admin_router
 
 configure_logging()
 settings = get_settings()
-app = FastAPI(title="DocuMind AI API", version="1.0.0-phase26", docs_url="/docs" if settings.app_env == "development" else None, redoc_url=None)
+app = FastAPI(
+    title="DocuMind AI API",
+    version="1.0.0-phase29",
+    docs_url="/docs" if settings.app_env == "development" else None,
+    redoc_url=None,
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
@@ -32,7 +37,12 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 app.add_middleware(ObservabilityMiddleware)
-app.add_middleware(SecurityMiddleware, max_body_bytes=settings.request_body_limit_bytes, general_limit=settings.rate_limit_per_minute, auth_limit=settings.auth_rate_limit_per_minute)
+app.add_middleware(
+    SecurityMiddleware,
+    max_body_bytes=settings.request_body_limit_bytes,
+    general_limit=settings.rate_limit_per_minute,
+    auth_limit=settings.auth_rate_limit_per_minute,
+)
 if settings.allowed_hosts:
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
 
@@ -53,6 +63,7 @@ app.include_router(advocate_workspace_router)
 app.include_router(payments_router)
 app.include_router(admin_router)
 
+
 @app.get("/", tags=["system"])
 def root():
-    return {"message": "DocuMind AI API foundation", "phase": 26}
+    return {"message": "DocuMind AI API foundation", "phase": 29}
