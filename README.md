@@ -1,108 +1,355 @@
 # DocuMind AI
 
-India-focused legal information and document intelligence prototype. The project separates citizen-facing general legal information from advocate-oriented research workflows. It is not a law firm or a substitute for an advocate.
+**AI-powered legal information and document intelligence for India**
 
-## Phase status
-See `PHASE_2_STATUS.md` through `PHASE_10_STATUS.md`. Phase 9 adds legal research retrieval, optional semantic embeddings, and human-reviewed provision links. Phase 10 adds a curated case-law register with independent verification and citation metadata.
+DocuMind AI is an early-stage platform prototype intended to make Indian legal information easier to explore and legal documents easier to understand. It brings together legal research foundations, document intelligence, grounded AI assistance, and workflows designed for citizens and legal professionals.
 
-## Requirements
-- Python 3.11 or newer
-- PostgreSQL with a Supabase project for authentication and private document storage
-- Node.js 20 or newer for the Next.js frontend
-- An OpenAI-compatible chat/embedding provider is optional. Keep credentials on the backend only.
+> **Project status:** This repository contains an actively developed prototype. Some capabilities are implemented in the codebase but still require configuration, curated legal data, database migrations, integration testing, or independent review. The public website is an early development preview, not proof that every feature described here is operational.
 
-## Backend setup
-1. Open `backend`.
-2. Create a virtual environment and install dependencies:
-   `python -m venv .venv`
-   Activate it, then run `pip install -r requirements.txt`.
-3. Copy `.env.example` to `.env` and fill in the PostgreSQL and Supabase settings.
-4. Run migrations: `alembic upgrade head`.
-5. Start the API: `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
+- **Live preview:** https://documind-ai-murex.vercel.app/
+- **Source repository:** https://github.com/shreyas23-hub/documind-ai
+- **Hackathon:** Homingo Hackathon Edition 01 | LLM Apps
 
-## Frontend setup
-1. Open `frontend`.
-2. Run `npm install`.
-3. Copy `.env.example` to `.env.local` and set the public Supabase URL/key and `NEXT_PUBLIC_API_BASE_URL`.
-4. Run `npm run dev` and open the local development URL.
+---
 
-## Phase 9 semantic search
-Semantic retrieval is optional. Configure `AI_API_KEY`, `AI_BASE_URL` and `EMBEDDING_MODEL` in the backend `.env`. Sign in with an administrator account and call `POST /api/v1/legal-research/embeddings/index` with the bearer token. Search is still available using lexical matching when semantic configuration is absent.
+## Table of Contents
 
-Vectors are currently stored as JSONB and compared in application code. This is a prototype approach for small corpora, not a production-scale vector index. See `PHASE_9_STATUS.md` for limitations.
+- [The Problem](#the-problem)
+- [Our Approach](#our-approach)
+- [Capabilities and Implementation Status](#capabilities-and-implementation-status)
+- [Technology Stack](#technology-stack)
+- [Architecture](#architecture)
+- [Getting Started](#getting-started)
+- [Environment Configuration](#environment-configuration)
+- [Legal Data and AI Safeguards](#legal-data-and-ai-safeguards)
+- [Security and Privacy](#security-and-privacy)
+- [Testing](#testing)
+- [Roadmap](#roadmap)
+- [Limitations and Disclaimer](#limitations-and-disclaimer)
+- [Contributing](#contributing)
+- [License](#license)
 
-## Legal and security limitations
-- The database starts empty. Do not assume any law is present or verified.
-- Only independently reviewed legal records marked verified are eligible for public legal search.
-- Never upload confidential client documents until privacy, access control, encryption, retention and security have been independently assessed.
-- Do not treat a search result, similarity score, or historical cross-reference as a legal conclusion.
-- Verify the full current text, commencement, amendments, exceptions and transitional/savings provisions against official sources. Consult a qualified advocate for an actual matter.
-- No production deployment, live database, Supabase, provider, penetration or legal review is claimed.
+## The Problem
 
+Legal information can be difficult to access and understand. Statutes, judgments, notices, agreements, and other legal documents often contain dense terminology and lengthy passages. Finding relevant provisions, understanding a document, and identifying reliable sources can take significant time, particularly for people without a legal background.
 
-## Phase 10 case-law research
-The `/case-law` page searches only judgment records independently verified by an administrator. Admin API routes allow manual submissions, pending-review inspection and independent approval. No court website is scraped, no judgment data is preloaded, and no unofficial API is assumed. Use the Supreme Court Reports portal and the e-Committee Judgments and Orders portal to locate original records, then review the source, metadata and full text before submitting. Public search returns source links and a SHA-256 digest of the stored text. The digest checks whether stored text changed; it does not prove authenticity.
+## Our Approach
 
-Backend endpoints: `GET /api/v1/case-law/search`, `POST /api/v1/case-law/submissions`, `GET /api/v1/case-law/pending`, and `POST /api/v1/case-law/{judgment_id}/review`. Submissions and reviews require an authenticated administrator; a submitter cannot approve their own judgment.
+DocuMind AI aims to provide a digital workspace where users can:
 
-## Phase 11: AI judgment analysis
+1. Explore Indian legal information and provisions.
+2. Understand uploaded documents through summaries and question answering.
+3. Review source passages used to support an answer.
+4. Access legal information in supported languages.
+5. Use separate workflows intended for citizens and advocates.
 
-Phase 11 adds an authenticated, on-demand analysis endpoint for judgments already verified in the case-law collection. Configure `AI_API_KEY`, `AI_BASE_URL` and `AI_MODEL` in the backend environment. The configured provider must expose an OpenAI-compatible `/chat/completions` endpoint. The judgment text stored in the platform is sent to that provider when a signed-in user requests analysis. Review `PHASE_11_STATUS.md` for limitations and verification status. Never submit confidential client documents through this judgment-analysis endpoint.
+The platform is being developed around retrieval-grounded responses. The goal is to retrieve relevant source material first and constrain AI-generated explanations to that material, rather than treating a language model as an independent source of law.
 
+## Capabilities and Implementation Status
 
-## Phase 13
-See `README_PHASE_13.md` and `PHASE_13_STATUS.md` for multilingual translation setup and limitations.
+The repository has been developed in phases. The table below distinguishes codebase foundations from capabilities that still need operational validation.
 
+| Area | Implementation in the codebase | Qualification |
+|---|---|---|
+| Legal research | Verified-record filtering, legal provision retrieval, lexical ranking, and hybrid ranking foundations | Coverage and quality depend on a manually curated, current legal corpus. |
+| AI legal assistant | Backend integration for Gemini and OpenAI-compatible chat-completions providers, with retrieved-source handling | Requires server-side provider configuration and legal evaluation. A valid source ID does not guarantee every generated statement is correct. |
+| Document intelligence | Upload and text-extraction foundations, encrypted extracted text, ownership checks, and document-analysis workflows | Supported formats, storage policies, file limits, and end-to-end behavior must be checked in the target environment. |
+| Case-law research | Search over locally stored verified judgments, court/date filters, paragraph extraction, citation-mention extraction, and similar-judgment suggestions | Similarity is not legal authority. Extracted citation mentions are not automatically verified. |
+| Precedent intelligence | Manually curated treatment records with administrator review and citation/title lookup against verified local judgments | This is not a complete citator and does not establish the current binding status of a judgment. |
+| Advocate workspace | Advocate profile verification and subscription-gated workspace foundations | Requires database setup, administrator verification, and authorization testing. |
+| Multilingual assistance | Translation integration configuration and language-selection foundations | Requires valid service credentials, supported-language checks, and quality evaluation. |
+| Administration | Restricted administrator APIs and review workflows | The first administrator must be provisioned securely by a trusted database operator. |
+| Payments | Razorpay integration foundations | Use test mode only until payment, webhook, refund, invoice, and security flows are independently validated. |
+| Deployment and operations | Docker, Docker Compose, Caddy, environment examples, health/readiness endpoints, and operational documentation | These files provide a deployment starting point. They do not prove a production deployment or audit. |
 
-## Phase 15: Advocate Workspace
-See `PHASE_15_STATUS.md` for setup, API endpoints, migration and limitations. The professional workspace requires an administrator-verified advocate profile.
+A feature being present in the repository does not mean it is enabled on the live preview or ready for production.
 
+## Technology Stack
 
-## Phase 16: Payments
-See `PHASE_16_STATUS.md`. The `/subscription` page offers fixed-duration prepaid advocate plans. Razorpay credentials must remain in the backend `.env`. Run the latest Alembic migration before using payment endpoints. Test only in Razorpay test mode until webhook, refund, invoice and security workflows are independently validated.
+### Frontend
+- Next.js 15
+- React 19
+- TypeScript
+- Tailwind CSS
+- Supabase SSR and JavaScript client libraries
+- Lucide icons
 
-## Phase 17: Platform administration
+### Backend
+- Python
+- FastAPI
+- SQLAlchemy
+- Alembic
+- Pydantic Settings
+- PyJWT
+- PyMuPDF
+- python-docx
+- Cryptography
 
-The restricted administrator dashboard is available at `/admin` after sign-in. Its API is under `/api/v1/admin`. Authorization is checked against the database-backed `user_profiles.account_role` for every endpoint. The first administrator must be provisioned manually by a trusted database operator; there is deliberately no public admin-promotion route. See `PHASE_17_STATUS.md` for endpoint details, setup and limitations.
+### Data and integrations
+- PostgreSQL
+- Supabase Authentication and Storage
+- Gemini API or an OpenAI-compatible AI provider (optional, backend-configured)
+- Optional embedding provider for semantic retrieval
+- Optional BHASHINI translation service
+- Razorpay payment integration foundations
 
-## Phase 18: Security hardening foundation
+## Architecture
 
-See `PHASE_18_STATUS.md`. The API now applies baseline security headers, a configurable request-size check, optional trusted-host validation, request IDs and basic in-memory per-IP rate limiting. Set exact production `CORS_ORIGINS` and `TRUSTED_HOSTS` values. The limiter is not distributed and is not a substitute for a gateway/WAF or Redis-backed rate limiting. Apply request-size limits at the reverse proxy as well.
+```text
+                 ┌──────────────────────────┐
+                 │       Web Browser        │
+                 └────────────┬─────────────┘
+                              │
+                              ▼
+                 ┌──────────────────────────┐
+                 │  Next.js / React Client  │
+                 │  Authentication & UI     │
+                 └────────────┬─────────────┘
+                              │ HTTPS API
+                              ▼
+                 ┌──────────────────────────┐
+                 │     FastAPI Backend      │
+                 │ Auth • Research • Docs   │
+                 │ AI orchestration         │
+                 └──────┬─────────┬─────────┘
+                        │         │
+              ┌─────────▼───┐ ┌───▼────────────────┐
+              │ PostgreSQL  │ │ External Providers │
+              │ Legal data  │ │ AI / Translation   │
+              │ User data   │ │ Payment (optional) │
+              └─────────────┘ └────────────────────┘
+                        │
+              ┌─────────▼─────────┐
+              │ Supabase Storage  │
+              │ Private documents│
+              └───────────────────┘
+```
 
+This diagram shows the intended service relationships. Actual availability depends on environment configuration, database migrations, provider credentials, and deployment setup.
 
-## Phase 19: Automated QA
+## Getting Started
 
-See `PHASE_19_STATUS.md` for the added backend regression tests, QA script, validation results and remaining integration-test requirements. Install backend requirements, then run `sh scripts/run_backend_qa.sh` from the project root. Frontend build instructions remain `cd frontend && npm install && npm run build`.
+### Prerequisites
 
-## Phase 20: Deployment foundation
+- Git
+- Node.js 20 or newer
+- Python 3.10 or newer
+- PostgreSQL
+- A Supabase project for authentication and private document storage
+- Optional AI-provider credentials for AI-generated responses
 
-Phase 20 adds Dockerfiles, `docker-compose.yml`, a Caddy reverse proxy, production environment examples, and a deployment runbook at `docs/PHASE_20_DEPLOYMENT.md`. The stack expects managed Supabase services; it does not bundle PostgreSQL. Review the runbook completely before deployment. Do not commit production environment files. The in-memory rate limiter must be replaced or enforced at a shared gateway before scaling beyond a single backend process.
+### 1. Clone the repository
 
+```bash
+git clone https://github.com/shreyas23-hub/documind-ai.git
+cd documind-ai
+```
 
-## Phase 21 operations
+### 2. Set up the backend
 
-See `docs/PHASE_21_OPERATIONS.md` for structured logs, `/health`, database `/ready`, protected `/internal/metrics`, alert recommendations and incident response. Configure `MONITORING_METRICS_TOKEN` only in the backend secret environment. Metrics are process-local and require an external collector for production use.
+```bash
+cd backend
+python -m venv .venv
+```
 
-## Phase 22: CI/CD
+Activate the virtual environment.
 
-See `docs/PHASE_22_CICD.md` for GitHub Actions setup, branch protection, manual production deployment, and rollback guidance. Production deployment is deliberately operator-triggered; never commit real secrets.
+**Windows PowerShell**
+```powershell
+.venv\Scripts\Activate.ps1
+```
 
+**Linux / macOS / Termux**
+```bash
+source .venv/bin/activate
+```
 
-## Phase 23: Grounded AI legal assistant
+Install dependencies and create your local environment file:
 
-The Legal Assistant can call Gemini through the backend using `AI_PROVIDER=gemini`, `AI_API_KEY` and `AI_MODEL`. An OpenAI-compatible provider is also supported with `AI_PROVIDER=openai_compatible`, `AI_BASE_URL` and `AI_MODEL`. The provider key must remain server-side. The model receives only retrieved verified Indian legal excerpts and, if the user selects one, that user's own analyzed document passages. Source IDs are checked against retrieved IDs; if the model fails to cite a valid source, its generated explanation is withheld. See `docs/PHASE_23_AI_INTEGRATION.md` for configuration and limitations.
+```bash
+pip install -r requirements.txt
+cp .env.example .env
+```
 
-## Phase 24: Advanced Hybrid Legal Retrieval
+On Windows, use `Copy-Item .env.example .env` instead of `cp`.
 
-Phase 24 improves legal search with BM25-style lexical ranking and Reciprocal Rank Fusion (RRF) over semantic embedding rankings when verified sections have been indexed. The legal assistant now uses the same verified-only hybrid retrieval pipeline and can filter law provisions using the supplied incident date. Search results expose matched terms and score components for inspection.
+Edit `backend/.env` with your local database and Supabase configuration. Do not commit this file.
 
-Embeddings remain in JSONB and are compared in application memory. This is a prototype retrieval implementation, not a pgvector/ANN deployment. Large corpora require a vector index and load/performance evaluation. Search relevance is not a legal conclusion; check official text, commencement, amendments, exceptions and transitional provisions.
+Apply database migrations:
 
-## Phase 25: Case Law Intelligence
+```bash
+alembic upgrade head
+```
 
-Phase 25 adds ranked search across verified judgments, court/date filters, generated paragraph segmentation, unverified citation-mention extraction, and text-overlap similar-judgment recommendations. API details and limitations are documented in `docs/PHASE_25_CASE_LAW_INTELLIGENCE.md`. These tools do not establish binding precedent or current validity.
+Start the API:
 
+```bash
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
 
-## Phase 26: Precedent and Citation Intelligence
+The API will be available at `http://localhost:8000`. If enabled by the application, interactive API documentation is available at `http://localhost:8000/docs`.
 
-Phase 26 adds a manually curated precedent-treatment register with independent administrator review, citation/title matching against verified local judgments, and a `/precedent-intelligence` research page. Treatment history is evidence-backed and deliberately not represented as a complete citator or definitive current-validity determination. Run Alembic migration `0008_precedent_intelligence` before using the new endpoints. See `docs/PHASE_26_PRECEDENT_INTELLIGENCE.md` and `PHASE_26_STATUS.md`.
+### 3. Set up the frontend
+
+Open a second terminal from the repository root:
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local
+```
+
+On Windows PowerShell, use `Copy-Item .env.example .env.local`.
+
+Set the public Supabase URL, the Supabase publishable/anonymous browser key, and the backend API base URL in `frontend/.env.local`.
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+Open `http://localhost:3000`.
+
+### 4. Build the frontend for production
+
+```bash
+cd frontend
+npm run build
+npm start
+```
+
+## Environment Configuration
+
+Use `backend/.env.example` and `frontend/.env.example` as the configuration references.
+
+Typical backend settings include:
+
+- `DATABASE_URL`
+- `SUPABASE_URL`
+- `SUPABASE_JWKS_URL`
+- `SUPABASE_JWT_ISSUER`
+- `SUPABASE_ANON_KEY`
+- `DOCUMENT_BUCKET`
+- `DOCUMENT_TEXT_ENCRYPTION_KEY`
+- `AI_PROVIDER`
+- `AI_API_KEY`
+- `AI_MODEL`
+- Optional `AI_BASE_URL`
+- Optional translation and payment provider settings
+
+Typical frontend settings include:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `NEXT_PUBLIC_API_BASE_URL`
+
+**Never put private API keys, database passwords, encryption keys, payment secrets, or service-role keys in frontend variables or source code.** Variables prefixed with `NEXT_PUBLIC_` are exposed to the browser.
+
+Generate a new document-encryption key for each environment using the command documented in `backend/.env.example`. Keep the key stable and back it up securely. Losing it may make previously encrypted extracted text unreadable. If a key has been exposed, rotate it using a planned data re-encryption procedure.
+
+## Legal Data and AI Safeguards
+
+DocuMind AI is designed around the following safeguards:
+
+- Public legal research should use only records independently reviewed and marked verified.
+- User-uploaded documents are user-provided material, not authoritative statements of law.
+- Retrieved source identifiers are checked against the retrieved set before model-generated citations are accepted.
+- If the system cannot establish an acceptable source basis, it should avoid presenting an unsupported AI explanation.
+- Similarity scores, citation matches, and precedent-treatment entries must not be treated as definitive legal conclusions.
+- Legal material must be checked for jurisdiction, commencement, amendments, exceptions, transitional provisions, and current validity.
+- AI-generated content must be checked against the original source.
+
+The database is not automatically populated with a complete, authoritative Indian legal corpus. Legal records require careful sourcing, curation, and review.
+
+## Security and Privacy
+
+Legal documents may contain sensitive personal and case-related information. Before using real documents:
+
+1. Confirm that document storage is private and storage policies enforce per-user access.
+2. Verify authentication and authorization on the backend, not only in the frontend.
+3. Review encryption, key management, backups, retention, and deletion procedures.
+4. Review the privacy and data-handling terms of every external AI or translation provider before sending document content.
+5. Test access isolation between users, advocates, and administrators.
+6. Use synthetic or public sample documents for demonstrations and development.
+7. Never commit `.env` files, credentials, database dumps, private documents, or encryption keys.
+
+The repository includes security foundations, but these do not replace an independent security assessment or penetration test.
+
+## Testing
+
+Run backend tests from the `backend` directory:
+
+```bash
+pytest -q
+python -m compileall -q app tests
+```
+
+A repository-level QA script is also provided:
+
+```bash
+sh scripts/run_backend_qa.sh
+```
+
+Build the frontend:
+
+```bash
+cd frontend
+npm install
+npm run build
+```
+
+Tests that mock external services do not prove that live Supabase, AI-provider, translation, or payment integrations are configured correctly. Run integration and end-to-end tests in a safe staging environment before relying on those services.
+
+For further technical details, review the phase documentation in the repository, including:
+
+- `PHASE_25_STATUS.md`
+- `PHASE_26_STATUS.md`
+- `docs/PHASE_20_DEPLOYMENT.md`
+- `docs/PHASE_21_OPERATIONS.md`
+- `docs/PHASE_22_CICD.md`
+- `docs/PHASE_23_AI_INTEGRATION.md`
+- `docs/PHASE_25_CASE_LAW_INTELLIGENCE.md`
+- `docs/PHASE_26_PRECEDENT_INTELLIGENCE.md`
+
+## Roadmap
+
+Development priorities include:
+
+- Completing and validating the end-to-end citizen document workflow.
+- Improving legal-source coverage, provenance, and update processes.
+- Evaluating grounded answers against reviewed legal questions and source passages.
+- Completing privacy, authorization, retention, and document-deletion reviews.
+- Validating multilingual assistance for supported Indian languages.
+- Testing advocate workflows and payment flows in a controlled environment.
+- Conducting independent legal, privacy, and security reviews before any production launch.
+
+## Limitations and Disclaimer
+
+DocuMind AI is an early-stage prototype, not a production-certified legal service.
+
+- Legal corpus completeness, freshness, and accuracy are not guaranteed.
+- Case-law and precedent features are limited to records curated in the platform.
+- The precedent register is not a complete citator.
+- AI output may be incomplete or incorrect, even when source references are included.
+- Provider availability, model names, pricing, quotas, and data-handling terms may change.
+- Deployment files and health endpoints do not establish production readiness.
+- No claim is made of legal certification, guaranteed outcomes, production-scale performance, or independent security approval.
+
+DocuMind AI is intended to support access to general legal information and document understanding. It does **not** provide professional legal advice, create an advocate-client relationship, or replace consultation with a qualified legal professional. Users should verify legal information against authoritative, current sources and consult a qualified advocate before taking action in a legal matter.
+
+## Contributing
+
+Contributions, issue reports, and suggestions are welcome.
+
+1. Fork the repository.
+2. Create a focused feature branch.
+3. Make changes with appropriate tests and documentation.
+4. Do not include real personal data, confidential legal documents, or secrets in commits.
+5. Open a pull request describing the change and its validation.
+
+For security-sensitive issues, do not publish exploit details or private data in a public issue. Contact the maintainers through a private channel.
+
+## License
+
+No license has been specified in this README. Unless and until a license file is added, all rights remain with the respective copyright holder and reuse should not be assumed.
