@@ -1,34 +1,37 @@
 # Phase 27 Status
 
-**Status: IN PROGRESS**
+**Status: IMPLEMENTED IN CODE, CI VALIDATION PENDING**
 
-Phase 27 focuses on making the citizen document workflow safer and more predictable from upload through extraction, analysis, question answering, and deletion.
+Phase 27 hardens the citizen document workflow from upload through extraction, analysis, question answering, and deletion.
 
-## Scope
+## Implemented in this phase
 
-- Define and enforce document lifecycle states.
-- Make processing failures explicit and safely retryable.
-- Strengthen page-level evidence in document answers.
-- Verify owner isolation across document listing, analysis, Q&A, signed links, and deletion.
-- Make document deletion consistent across private object storage and database metadata.
-- Add automated tests for success, failure, retry, and cross-user access cases.
+- Explicit `processing`, `processed`, `no_text_detected`, and `failed` lifecycle states in the analysis flow.
+- Retry path for failed or interrupted document processing.
+- Reuse of encrypted extracted text for repeat analysis.
+- More accurate physical PDF page references, including blank pages.
+- DOCX evidence now includes paragraphs and table rows with a stable sequence.
+- Clear messaging for scanned PDFs because OCR is not enabled.
+- Additional automated tests for PDF page mapping and DOCX table extraction.
 
-## Not included
+## Still outstanding
 
+- Full cross-user API tests for upload, listing, analysis, Q&A, signed URLs, and deletion.
+- Storage/database reconciliation and reliable cleanup after partial failures.
+- Automatic stale-processing recovery.
+- Staging integration tests against the actual private Supabase bucket.
 - OCR for scanned PDFs.
-- Legal advice or prediction of case outcomes.
-- Automatic legal validation of uploaded documents.
-- Sending private document text to an external AI provider without a separately reviewed, explicit workflow.
-- A claim of production readiness or independent security certification.
 
 ## Acceptance criteria
 
 1. Invalid, empty, oversized, and unsupported files are rejected before storage.
-2. A processing failure does not leave a document falsely marked as processed.
-3. Repeated analysis does not duplicate or corrupt extracted content.
-4. Q&A returns only evidence from the selected user's document and includes usable page references where available.
-5. A user cannot read, analyze, ask questions about, obtain a signed URL for, or delete another user's document.
-6. Storage and metadata deletion failures are surfaced without silently reporting success.
+2. Processing failures do not falsely report success.
+3. Repeated analysis does not duplicate extracted content.
+4. Q&A returns only evidence from the selected user's document and provides page/sequence references.
+5. A user cannot access another user's document.
+6. Storage and metadata failures are surfaced and recoverable.
 7. Backend tests and frontend production build pass in CI.
 
-See `docs/PHASE_27_CITIZEN_DOCUMENT_WORKFLOW.md` for the implementation plan and validation checklist.
+See:
+- `docs/PHASE_27_CITIZEN_DOCUMENT_WORKFLOW.md`
+- `docs/PHASE_27_IMPLEMENTATION_NOTES.md`
