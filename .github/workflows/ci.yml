@@ -51,7 +51,6 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: TypeScript validation
         run: npx tsc --noEmit
-        continue-on-error: true
       - name: Build Next.js application
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
