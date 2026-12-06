@@ -1,34 +1,34 @@
 # Phase 28 Status
 
-**Status: IN PROGRESS - DESIGN AND CODE REVIEW**
+**Status: IMPLEMENTED IN CODE - CI VALIDATION PENDING**
 
-Phase 28 addresses storage and database consistency, ownership isolation, and recoverable cleanup.
+## Implemented
 
-## Findings from review of the current document routes
+- Added `StorageCleanupTask` model for durable tracking of storage-object cleanup work.
+- Added Alembic migration `0009_storage_cleanup_tasks.py`.
+- Upload metadata failure now attempts to persist a cleanup task before attempting compensating storage deletion.
+- Failed compensating deletion leaves a pending cleanup task when the database is available.
+- Document deletion now records `deletion_pending` before deleting the storage object.
+- Deletion can be retried when storage deletion succeeds but metadata deletion fails.
+- Signed URL creation and document intelligence routes hide documents pending deletion.
+- Added an authenticated owner-only endpoint to retry up to 20 pending cleanup tasks.
+- Added regression tests for owner scoping of list, signed URL, delete, analyze, analysis read, and Q&A routes.
 
-1. Upload writes the object to Supabase Storage before committing metadata. If the metadata commit fails and the compensating storage delete also fails, the object is orphaned. The current code ignores that cleanup failure.
-2. Delete removes the storage object before deleting the database row. If the database commit then fails, metadata remains but the object is gone.
-3. The current document routes do filter records by authenticated owner. Endpoint-level tests with two different users are still needed to prove that behavior across every document operation.
-4. There is no persistent cleanup queue or reconciliation record for partial storage failures.
-5. The current `processing` state has no automatic stale-job recovery.
+## Important limitations
 
-## Phase 28 implementation sequence
+- The cleanup retry endpoint is owner-triggered, not a scheduled background worker.
+- If the database itself is unavailable during cleanup-task creation, durable cleanup tracking cannot be guaranteed. Operational reconciliation is still required.
+- Storage behavior and Supabase bucket policies have not been verified against the live project in this phase.
+- The migration has been added to source control but has not been confirmed applied to the deployed database.
+- Tests with mocked database behavior do not replace staging integration tests.
+- No independent security audit has been performed.
 
-- 28.1 Add a persistent storage-operation/cleanup record and migration.
-- 28.2 Make upload compensation failures observable and retryable.
-- 28.3 Make deletion a recoverable state transition rather than an unsafe two-system transaction.
-- 28.4 Add endpoint tests proving cross-user isolation for list, analyze, Q&A, signed URL, and delete.
-- 28.5 Add bounded cleanup retry and operator-visible failure state.
-- 28.6 Verify private bucket behavior in staging using synthetic documents only.
+## Validation required
 
-## Safety constraints
+1. Backend compilation and full automated tests pass in GitHub Actions.
+2. Frontend type validation and production build pass.
+3. Apply migration 0009 to a staging database.
+4. Test upload, failed upload compensation, deletion retry, signed URL, and cross-user access with synthetic documents.
+5. Confirm private bucket policies and object deletion behavior in Supabase.
 
-- Never use real citizen legal documents in tests.
-- Never log document contents, access tokens, signed URLs, or encryption keys.
-- Never report a successful deletion while either storage object or metadata remains.
-- Do not claim the Supabase bucket is private based only on application code.
-- Do not mark the phase complete until automated tests and staging integration checks pass.
-
-## Current limitations
-
-No cleanup queue or migration has been deployed yet. This file records the review findings and planned implementation; it is not evidence that the fixes are complete.
+Do not upload real legal documents until encryption-key rotation, migration application, private storage policy verification, and staging tests are complete.
