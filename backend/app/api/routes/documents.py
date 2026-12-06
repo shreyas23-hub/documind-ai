@@ -55,6 +55,11 @@ def _storage_error(response: httpx.Response) -> None:
         raise HTTPException(502, "Private document storage request failed")
 
 
+def _cleanup_key_belongs_to_owner(storage_key: str, owner_id: uuid.UUID) -> bool:
+    """Only allow cleanup of objects in the authenticated owner's namespace."""
+    return storage_key.startswith(f"{owner_id}/")
+
+
 def _delete_storage_object(storage_key: str, user_token: str) -> None:
     """Delete is idempotent for missing objects; provider details stay private."""
     with httpx.Client(timeout=15.0) as client:
@@ -298,7 +303,7 @@ def retry_pending_storage_cleanup(
     for task in tasks:
         # Defense in depth: never use the caller's Storage token to operate on
         # a key outside that caller's own namespace, even if a task row is bad.
-        if not task.storage_key.startswith(f"{user.id}/"):
+        if not _cleanup_key_belongs_to_owner(task.storage_key, user.id):
             task.status = "failed"
             task.last_error_code = "storage_key_owner_mismatch"
             db.commit()
