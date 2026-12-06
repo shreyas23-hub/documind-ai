@@ -297,3 +297,20 @@ class PaymentWebhookEvent(Base):
     provider_event_id: Mapped[str] = mapped_column(String(180), unique=True, nullable=False)
     event_type: Mapped[str] = mapped_column(String(100), nullable=False)
     processed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class StorageCleanupTask(Base):
+    __tablename__ = "storage_cleanup_tasks"
+    __table_args__ = (
+        Index("ix_storage_cleanup_tasks_status_created", "status", "created_at"),
+        UniqueConstraint("storage_key", "operation", name="uq_storage_cleanup_key_operation"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    owner_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    storage_key: Mapped[str] = mapped_column(String(500), nullable=False)
+    operation: Mapped[str] = mapped_column(String(30), nullable=False, default="delete_object")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_error_code: Mapped[str | None] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
