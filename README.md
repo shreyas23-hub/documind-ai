@@ -352,4 +352,6 @@ For security-sensitive issues, do not publish exploit details or private data in
 
 ## License
 
-No license has been specified in this README. Unless and until a license file is added, all rights remain with the respective copyright holder and reuse should not be assumed.
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+
+Copyright (c) 2026 DocuMind AI Contributors
