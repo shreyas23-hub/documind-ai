@@ -6,7 +6,7 @@ DocuMind AI is an early-stage platform prototype intended to make Indian legal i
 
 > **Project status:** This repository contains an actively developed prototype. Some capabilities are implemented in the codebase but still require configuration, curated legal data, database migrations, integration testing, or independent review. The public website is an early development preview, not proof that every feature described here is operational.
 
-- **Live preview:** https://documind-ai-murex.vercel.app/
+##//- **Live preview:** https://documind-ai-murex.vercel.app/
 - **Source repository:** https://github.com/shreyas23-hub/documind-ai
 - **Hackathon:** Homingo Hackathon Edition 01 | LLM Apps
 
